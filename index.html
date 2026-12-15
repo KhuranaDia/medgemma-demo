@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="en" data-mode="dark" data-type="software" data-radius="soft" data-ground="sky" data-buttons="solid">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<title>HealOpera &amp; Cognie: Medical LLM routing for HealOpera</title>
+<meta name="description" content="Presentation on implementing medical LLMs (MedGemma, Med42-v2, OpenBioLLM, Lingshu, BioMistral, MEDITRON, Reasoning-Medical-27B, and closed benchmarks) inside HealOpera and Cognie by CereBree AI Pvt. Ltd.">
+<meta property="og:title" content="HealOpera &amp; Cognie: Medical LLM routing for HealOpera">
+<meta property="og:description" content="Complete medical LLM comparison, GPU sizing, clinical accuracy rubrics, and 6-layer HealOpera architecture by CereBree AI Pvt. Ltd.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/chat/fragment.css">
+<link rel="stylesheet" href="assets/ui/notify/fragment.css">
+<link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
+<link rel="stylesheet" href="assets/ui/doc/fragment.css">
+<link rel="stylesheet" href="assets/ui/code/fragment.css">
+<link rel="stylesheet" href="assets/ui/toggles/fragment.css">
+<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #0a0d14; --p-surface: #131824; --p-ink: #e9edf3; --p-muted: #a7b1c2;
+  --p-accent: #5ab9fc; --p-accent-ink: #0a0d14; --p-action: #5ab9fc; --p-action-ink: #0a0d14;
+  --p-inv-bg: #e9edf3; --p-inv-surface: #d7dbe1; --p-inv-ink: #0a0d14; --p-inv-muted: #464a53;
+  --p-inv-accent: #0a0d14; --p-inv-accent-ink: #e9edf3; --p-inv-action: #0a0d14; --p-inv-action-ink: #e9edf3;
+  --font-display: "Onest", system-ui, -apple-system, sans-serif;
+  --font-text: "Onest", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.78;
+}
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* presenter deck navigation chrome */
+.deck-pager { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.deck-pager__btn { appearance: none; border: 0; background: transparent; color: var(--ink); font: 500 12px/1 var(--font-text); padding: 7px 10px; border-radius: 7px; cursor: pointer; transition: background-color 140ms ease, color 140ms ease; }
+.deck-pager__btn:hover { background: color-mix(in oklab, var(--accent) 16%, transparent); color: var(--accent); }
+.deck-pager__btn:disabled { opacity: 0.35; cursor: default; background: transparent; color: var(--muted); }
+.deck-pager__count { font: 500 12px/1 var(--font-mono); color: var(--muted); padding-inline: 6px; min-width: 52px; text-align: center; }
+
+/* slide 1 hero */
+.hero__media {
+  background:
+    radial-gradient(120% 90% at 15% 15%, #c7dcf0 0%, transparent 56%),
+    radial-gradient(95% 85% at 88% 82%, #7da4cc 0%, transparent 60%),
+    linear-gradient(155deg, #b8cde3 0%, #5c7fa6 100%);
+}
+.hero__media .ui-win { width: 100%; }
+.hero__media .ui-win__crumb { white-space: nowrap; }
+.hero__media .ui-win__search { min-width: 78px; white-space: nowrap; }
+.hero__media .at-over { --bx: 36px; --by: 44px; max-width: calc(100% - 72px); }
+.hero-quote { padding: 10px 14px; border-left: 2px solid var(--accent); background: color-mix(in oklab, var(--surface) 80%, transparent); border-radius: 0 8px 8px 0; font-size: 13.5px; line-height: 1.4; color: var(--ink); }
+.hero-quote strong { color: var(--accent); font-weight: 500; }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hero__text > * + * { margin-top: 11px; }
+  .hero-quote { padding: 7px 10px; font-size: 12.5px; line-height: 1.35; }
+  .hero__lead { font-size: 17px; line-height: 1.45; }
+}
+@media (max-width: 639px) {
+  .hero__text > * + * { margin-top: 10px; }
+  .hero__text > .btn-row { margin-top: 12px; }
+  .hero__lead { font-size: 15px; line-height: 1.45; }
+  .hero-quote { display: none; }
+  .hero__media .at-over { --bx: 12px; --by: 16px; max-width: none; }
+}
+
+/* keep bg-mist & bg-band aligned with system.css full-screen section rhythm */
+main > section.section:is(.bg-mist, .bg-band):not(.section--hero) {
+  display: flex;
+  flex-direction: column;
+  align-content: normal;
+  height: calc(var(--h, 1) * 100vh);
+  height: calc(var(--h, 1) * 100svh);
+  min-height: calc(var(--h, 1) * 100svh);
+}
+main > section.section:is(.bg-mist, .bg-band):not(.section--hero) > .wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  height: 100%;
+}
+@media (max-width: 1279px) {
+  main > section.section:is(.bg-mist, .bg-band):not(.section--hero) {
+    height: auto;
+    min-height: calc(var(--h, 1) * 100svh);
+  }
+}
+@media (max-width: 639px) {
+  main > section.section:is(.bg-mist, .bg-band):not(.section--hero) {
+    height: auto;
+    min-height: calc(var(--hm, var(--h, 1)) * 100lvh);
+  }
+}
+
+/* headings & presentation boxes */
+.section-head--compact { margin-bottom: var(--s-4); }
+.section-head--compact h2 { font-size: clamp(24px, 1.65vw + 15px, 38px); }
+.slide-kicker { display: inline-flex; align-items: center; gap: 8px; font: 500 11px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.deck-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; }
+.deck-box--dark { background: var(--bg); }
+.deck-box h3 { font-size: 15.5px; font-weight: 500; margin: 0 0 8px; color: var(--ink); }
+.deck-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+.deck-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; font-size: 13px; line-height: 1.4; color: color-mix(in oklab, var(--ink) 88%, var(--surface)); }
+.deck-list li b { font-family: var(--font-mono); font-size: 11px; color: var(--accent); padding-top: 2px; }
+.deck-list li strong { color: var(--ink); font-weight: 500; }
+
+/* checklist clarity */
+.ui-check.is-done .ui-check__label { text-decoration: none; color: var(--u-ink); }
+
+/* app-frame */
+.app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: 0; min-height: 410px; height: 100%; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+.app > .app__pane { position: relative; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
+.app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+.app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+.app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 56px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+@media (max-width: 1023px) {
+  .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 460px; }
+  .app > .app__pane--list { max-height: 205px; }
+  .app > .app__pane--list::after { display: none; }
+  .app .ui-win__side { display: none; }
+  .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+  .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+}
+@media (max-width: 639px) {
+  .app.ui { grid-template-rows: minmax(0, 1fr); min-height: 330px; }
+  .app > .app__pane--list { display: none; }
+  .app > .app__pane + .app__pane { border-top: 0; }
+}
+
+/* semantic comparison tables */
+.cmp-wrap { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.38; font-variant-numeric: tabular-nums; }
+.cmp-table th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--muted); padding: 9px 12px; border-bottom: 1px solid var(--line); background: color-mix(in oklab, var(--surface) 75%, var(--bg)); }
+.cmp-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink); }
+.cmp-table tr:last-child td { border-bottom: 0; }
+.cmp-table--dense th { padding: 7px 10px; font-size: 11px; }
+.cmp-table--dense td { padding: 5.5px 10px; font-size: 12px; line-height: 1.32; }
+.cmp-table tr.is-dimmed td { opacity: 0.25; transition: opacity 180ms ease; }
+.cmp-table tr td { transition: opacity 180ms ease; }
+.cmp-model { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.cmp-model img { width: 14px; height: 14px; flex: none; }
+.cmp-code { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink); overflow-wrap: anywhere; }
+.cmp-sub { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+.score-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
+.score-bar { width: 44px; height: 5px; border-radius: 99px; background: color-mix(in oklab, var(--ink) 14%, transparent); overflow: hidden; flex: none; }
+.score-bar > i { display: block; height: 100%; width: var(--p, 70%); background: var(--accent); border-radius: 99px; }
+.cmp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: color-mix(in oklab, var(--surface) 60%, var(--bg)); border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+.cmp-foot strong { color: var(--ink); font-weight: 500; }
+@media (max-width: 899px) {
+  .cmp-table { display: block; width: 100%; }
+  .cmp-table thead { display: none; }
+  .cmp-table tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .cmp-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); align-content: start; }
+  .cmp-table tr:nth-child(2n) { border-right: 0; }
+  .cmp-table td { border-bottom: 0; padding: 1px 0; display: block; font-size: 11.5px; line-height: 1.3; }
+  .cmp-table td:first-child, .cmp-table td:last-child { grid-column: 1 / -1; }
+  .cmp-table td::before { content: attr(data-th) ": "; font-size: 10.5px; font-weight: 500; color: var(--muted); }
+}
+@media (max-width: 540px) {
+  #slide-2 .cmp-table tbody { grid-template-columns: minmax(0, 1fr); }
+  #slide-2 .cmp-table tr { border-right: 0; }
+  #slide-4 .cmp-table tr { grid-template-columns: minmax(0, 1fr); }
+  #slide-5 .cmp-table td[data-th="Fit"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #slide-6 .cmp-table td[data-th="Models"] { grid-column: 1 / -1; }
+  #slide-4 .note-card { padding: 8px 10px; font-size: 12px; }
+  #slide-6 .deck-box { padding: 10px 12px; }
+  #slide-6 .vram-card { padding: 10px 12px; gap: 6px; }
+}
+
+/* callouts & filters */
+.models-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.filter-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.filter-pill { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 500 12px/1 var(--font-text); padding: 7px 12px; border-radius: 99px; cursor: pointer; transition: all 140ms ease; }
+.filter-pill[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.notes-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); margin-top: var(--s-4); }
+.note-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 11px 13px; font-size: 12.5px; line-height: 1.4; color: color-mix(in oklab, var(--ink) 88%, var(--surface)); }
+.note-card h3 { font-size: 13px; font-weight: 500; color: var(--ink); margin: 0 0 3px; }
+@media (max-width: 1023px) { .notes-row { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; } }
+@media (max-width: 639px) { .filter-pill { min-height: 44px; padding: 10px 14px; } }
+
+/* weights inspector */
+.vram-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; display: grid; gap: 8px; }
+.vram-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.vram-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.vram-tab { appearance: none; border: 1px solid var(--line); background: var(--bg); color: var(--muted); font: 500 11.5px/1 var(--font-mono); padding: 5px 9px; border-radius: 6px; cursor: pointer; }
+.vram-tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.vram-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vram-m { padding: 7px 9px; background: var(--bg); border-radius: 7px; border: 1px solid var(--line); }
+.vram-m span { display: block; font-size: 10.5px; color: var(--muted); }
+.vram-m strong { display: block; font-size: 14px; font-family: var(--font-mono); color: var(--ink); margin-top: 2px; }
+.vram-warn { font-size: 12px; line-height: 1.4; color: var(--ink); border-left: 2px solid var(--accent); padding-left: 10px; }
+@media (max-width: 639px) { .vram-tab { min-height: 44px; min-width: 44px; padding: 10px 12px; } }
+
+/* accuracy on bg-band bg-bleed section--rule */
+#accuracy .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+#accuracy .stats > div { background: color-mix(in oklab, var(--bg) 95%, #ffffff); border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent); border-radius: var(--r-lg); padding: 13px 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+#accuracy .stats .t-stat { font-size: clamp(24px, 1.5vw + 14px, 34px); letter-spacing: var(--display-tracking); color: var(--ink); }
+.proto-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: var(--s-3); }
+.proto-pill { padding: 9px 11px; border-radius: var(--r-md); border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent); background: color-mix(in oklab, var(--bg) 88%, #ffffff); font-size: 12px; line-height: 1.38; color: var(--ink); }
+.proto-pill b { display: block; font-size: 12px; margin-bottom: 2px; }
+@media (max-width: 639px) {
+  #accuracy .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #accuracy .stats > div { padding: 10px 12px; }
+  #accuracy .rows > li { padding-block: 6px; }
+  .proto-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+}
+
+/* architecture diagrams */
+.dg-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.dg-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dg-card__head h3 { font-size: 15px; margin: 0; }
+.dg-card__tag { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.arch-svg { width: 100%; height: auto; display: block; background: var(--bg); border-radius: 8px; border: 1px solid var(--line); }
+.arch-flow { stroke-dasharray: 5 5; animation: archDash 18s linear infinite; }
+@keyframes archDash { to { stroke-dashoffset: -180; } }
+@media (prefers-reduced-motion: reduce) { .arch-flow { animation: none; } }
+.layers-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: var(--s-3); }
+.layer-pill { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.layer-pill b { display: block; font-size: 11px; font-family: var(--font-mono); color: var(--accent); margin-bottom: 2px; }
+.layer-pill span { font-size: 11.5px; color: var(--ink); line-height: 1.3; display: block; }
+.arch-marquee { margin-top: var(--s-3); width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); overflow: hidden; }
+.mq-chip { display: inline-flex; align-items: center; padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--ink); background: var(--surface); white-space: nowrap; }
+@media (max-width: 1023px) { .layers-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .layers-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .layer-pill { padding: 12px 12px; }
+  .dg-card { padding: 16px; gap: 12px; }
+  .arch-svg { min-height: 190px; }
+  .arch-marquee { margin-top: 16px; padding-block: 10px; }
+}
+
+/* domain modules & patient journey */
+.domains-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dom-card { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-md); padding: 9px 11px; }
+.dom-card h3 { font-size: 12.5px; font-weight: 500; color: var(--ink); margin: 0 0 3px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.dom-card h3 span { font-family: var(--font-mono); font-size: 10px; color: var(--accent); }
+.dom-card p { font-size: 11.5px; line-height: 1.35; color: color-mix(in oklab, var(--ink) 88%, var(--bg)); margin: 0; }
+.journey-bar { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin-top: var(--s-3); }
+.j-step { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font-size: 11px; line-height: 1.3; color: var(--ink); }
+.j-step b { display: block; font-family: var(--font-mono); font-size: 10px; color: var(--accent); margin-bottom: 2px; }
+@media (max-width: 1023px) { .domains-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .journey-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  .domains-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .journey-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+}
+
+/* workspaces 2x2 grid */
+#workspaces .card--row > .panel { --p-h: 290px; }
+.panel--sky-fall { background: linear-gradient(180deg, #dce6f0 0%, #9db9d5 56%, #457099 100%); }
+.panel--dusk-fall { background: linear-gradient(180deg, #b8c2c8 0%, #cfb494 58%, #5e6d7a 100%); }
+.panel--sage-fall { background: linear-gradient(180deg, #d7e2d3 0%, #abc2a3 56%, #577351 100%); }
+.panel--sand-fall { background: linear-gradient(180deg, #e5dac9 0%, #c6b193 58%, #6d5f4d 100%); }
+@media (min-width: 1024px) and (max-width: 1279px) { #workspaces .card--row > .panel { --p-h: 210px; } }
+@media (max-width: 1023px) { #workspaces .card--row > .panel { --p-h: 220px; } }
+@media (max-width: 639px) {
+  #workspaces.g2 .card--open > .panel { --p-h: 108px; }
+  #workspaces.g2 .card > p { font-size: 12.5px; line-height: 1.32; }
+  #workspaces.g2 .group { gap: 6px; }
+  #workspaces.g2 .grid { gap: 8px; }
+}
+
+/* rollout closing presentation summary */
+.route-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gutter); }
+.route-card { background: color-mix(in oklab, var(--bg) 55%, var(--surface)); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; }
+.route-card b { font-family: var(--font-mono); font-size: 11px; color: var(--accent); display: block; margin-bottom: 3px; }
+.route-card h3 { font-size: 15.5px; font-weight: 500; margin: 0 0 4px; color: var(--ink); }
+.route-card p { font-size: 12.5px; line-height: 1.4; color: color-mix(in oklab, var(--ink) 88%, var(--surface)); margin: 0; }
+@media (max-width: 1023px) { .route-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+
+/* widescreen 16:10 Slide PDF export (@media print) */
+@media print {
+  @page { size: 1440px 900px; margin: 0; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { width: 1440px !important; background: #0a0d14 !important; color: #e9edf3 !important; margin: 0 !important; }
+  header.nav, nav.actionbar, .loop-pause, [data-ui-pause] { display: none !important; }
+  main > section:not(.g2), footer.closing {
+    width: 1440px !important;
+    height: 900px !important;
+    min-height: 900px !important;
+    max-height: 900px !important;
+    padding-top: 64px !important;
+    padding-bottom: 52px !important;
+    overflow: hidden !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  #workspaces.g2 {
+    width: 1440px !important;
+    height: auto !important;
+    padding: 0 !important;
+  }
+  #workspaces.g2 > .wrap {
+    display: block !important;
+    height: auto !important;
+  }
+  #workspaces.g2 > .wrap > .group {
+    height: 900px !important;
+    padding: 64px 0 52px !important;
+    box-sizing: border-box !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  #workspaces.g2 .card--row > .panel { --p-h: 340px !important; }
+  #accuracy.bg-band { background: #dce4ed !important; color: #0a0d14 !important; }
+  .arch-flow { animation: none !important; stroke-dasharray: none !important; }
+  [data-moment="marquee-row"] .mo-mq__rail { overflow: visible !important; }
+  [data-moment="marquee-row"] .mo-mq__track { animation: none !important; flex-wrap: wrap !important; width: auto !important; gap: 8px !important; }
+  [data-moment="marquee-row"] .mo-mq__clone { display: none !important; }
+}
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/marquee-row/moment.js">
+<link rel="modulepreload" href="assets/moments/counter-rolls/moment.js">
+</head>
+<body>
+
+<header class="nav" aria-label="Presentation controls">
+  <div class="wrap nav__bar">
+    <a class="nav__logo" href="#slide-1"><span class="mark" data-mark="dots" aria-hidden="true"></span>HealOpera</a>
+    <nav class="nav__links" aria-label="Slides">
+      <div class="nav__item"><a class="nav__link" href="#slide-2">Problem</a></div>
+      <div class="nav__item"><a class="nav__link" href="#slide-3">Cognie</a></div>
+      <div class="nav__item"><a class="nav__link" href="#slide-4">MedGemma</a></div>
+      <div class="nav__item"><a class="nav__link" href="#slide-6">Weights</a></div>
+      <div class="nav__item"><a class="nav__link" href="#accuracy">Accuracy</a></div>
+      <div class="nav__item"><a class="nav__link" href="#architecture">Architecture</a></div>
+    </nav>
+    <div class="nav__actions">
+      <div class="deck-pager" role="group" aria-label="Slide step controls">
+        <button class="deck-pager__btn" type="button" id="deck-prev" aria-label="Previous slide">&larr; Prev</button>
+        <span class="deck-pager__count" id="deck-counter">01 / 11</span>
+        <button class="deck-pager__btn" type="button" id="deck-next" aria-label="Next slide">Next &rarr;</button>
+      </div>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- SLIDE 01: OVERVIEW HERO -->
+  <section class="hero hero--split" id="slide-1" data-slide="1" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero__grid">
+        <div class="hero__text span-5">
+          <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>CereBree AI Pvt. Ltd. · Architecture Deck</p>
+          <h1 id="hero-h">Medical LLM routing for HealOpera</h1>
+          <p class="hero__lead">HealOpera connects 37 hospital modules via HL7 and FHIR so Cognie routes clinical text, lab extraction, and medical imaging across open and hosted LLMs.</p>
+          <div class="hero-quote">
+            <strong>One hospital. One connected experience.</strong> Cognie assists clinical judgement while physicians hold final authority.
+          </div>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="#slide-4">Compare medical models</a>
+            <a class="btn btn--secondary" href="#slide-3">See Creatinine example</a>
+          </div>
+          <dl class="hero-facts">
+            <div><dt>MedGemma 27B text</dt><dd>87.7% zero-shot MedQA</dd></div>
+            <div><dt>MedGemma 1.5 4B</dt><dd>69.1% · 128K vision</dd></div>
+            <div><dt>HealOpera ecosystem</dt><dd>37 modules · 6 workspaces</dd></div>
+          </dl>
+        </div>
+
+        <div class="hero__media span-6 start-7" data-fx="gradient-mesh" data-fx-seed="42" data-fx-palette='{"bg":"#c6d3df","surface":"#d6e0e9","ink":"#25303a","muted":"#5d6873","accent":"#3f6a92"}' data-fx-params='{"speed":0.25,"calm":0.18,"calmX":0.45,"calmY":0.92,"tint":0.62,"relief":0.35}' style="--calm-k:0%">
+          <div class="stage stage--fade-b">
+            <div class="at-corner to-edge fit" style="--ax:24px;--ay:24px;--fit-max:580px" data-ui-still>
+              <div class="ui ui-panel ui-win" data-ui="window">
+                <div class="ui-win__bar">
+                  <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="ui-win__crumb">Cognie <i>/</i> <b>Routing</b></span>
+                  <span class="ui-spacer"></span>
+                  <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">FHIR</span><span class="ui-kbd">/</span></span>
+                </div>
+                <div class="ui-win__body">
+                  <nav class="ui-win__side" aria-hidden="true">
+                    <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Routes<em>6</em></span>
+                    <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Sign-off<em>All</em></span>
+                    <span class="ui-win__label">Checkpoints</span>
+                    <span class="ui-win__nav"><span class="ui-win__hash">#</span>MedGemma 1.5</span>
+                    <span class="ui-win__nav"><span class="ui-win__hash">#</span>MedGemma 27B</span>
+                    <span class="ui-win__nav"><span class="ui-win__hash">#</span>Med42-v2</span>
+                  </nav>
+                  <div class="ui-win__main">
+                    <div class="ui-win__cols" aria-hidden="true"><span>Workspace</span><span>Clinical job</span><span>Model</span><span>Ctx</span></div>
+                    <ul class="ui-win__rows">
+                      <li class="ui-win__row is-sel"><span class="ui-avatar" data-tone="1">LB</span><span class="ui-win__who">Laboratory</span><span class="ui-win__sub">Lab slip &rarr; strict JSON</span><span class="ui-win__st is-work">1.5 4B</span><span class="ui-win__age">128K</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="3">DR</span><span class="ui-win__who">Doctor IPD</span><span class="ui-win__sub">Handover &amp; discharge draft</span><span class="ui-win__st is-you">27B text</span><span class="ui-win__age">128K</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="4">XR</span><span class="ui-win__who">Radiology</span><span class="ui-win__sub">CT/MRI &amp; X-ray context</span><span class="ui-win__st is-done">1.5 / 27B</span><span class="ui-win__age">128K</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="2">PH</span><span class="ui-win__who">Pharmacy</span><span class="ui-win__sub">Guideline &amp; MAR check</span><span class="ui-win__st is-done">27B text</span><span class="ui-win__age">128K</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="5">QA</span><span class="ui-win__who">Benchmark</span><span class="ui-win__sub">Offline held-out compare</span><span class="ui-win__st">Med42-v2</span><span class="ui-win__age">8K</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="1">SR</span><span class="ui-win__who">Surgeon</span><span class="ui-win__sub">Pre-op &amp; inpatient sync</span><span class="ui-win__st is-done">27B text</span><span class="ui-win__age">128K</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="at-over" style="--bx:36px;--by:44px" data-ui-still>
+              <div class="ui ui-notify" data-ui="notify">
+                <ul class="ui-notify__list">
+                  <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Human-in-the-loop gate<time>active</time></span><span class="ui-note__body">FHIR retrieval + schema validation + audit log</span></span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 02 (1H): THE HOSPITAL PROBLEM & HEALOPERA OPERATING APPROACH -->
+  <section class="section bg-mist section--rule" id="slide-2" data-slide="2" style="--hm:2" aria-labelledby="problem-h">
+    <div class="wrap">
+      <div class="section-head section-head--compact">
+        <span class="slide-kicker">Slide 02 · Why HealOpera Exists</span>
+        <h2 id="problem-h">Six hospital problems solved as one operating layer</h2>
+        <p class="section-head__sub">HealOpera operates directly above legacy HIMS, EHR, LIS, RIS/PACS, Pharmacy, Billing, and HRMS alongside installed hospital software.</p>
+      </div>
+
+      <div class="grid" style="align-items:stretch">
+        <div class="span-6 deck-box deck-box--dark">
+          <h3>Six Problems in Fragmented Hospitals</h3>
+          <ul class="deck-list">
+            <li><b>&rarr;</b><span><strong>Fragmented systems:</strong> Registration, EMR/EHR, LIS, RIS/PACS, Pharmacy, Billing &amp; HRMS operate in disconnected silos.</span></li>
+            <li><b>&rarr;</b><span><strong>Disconnected workflows:</strong> Departmental tools lack shared visibility into a patient's live journey or next action.</span></li>
+            <li><b>&rarr;</b><span><strong>Manual coordination overhead:</strong> Staff lose hours chasing pending tests, reconciling charts &amp; handing over shifts.</span></li>
+            <li><b>&rarr;</b><span><strong>Limited contextual visibility:</strong> Legacy dashboards display isolated metrics and miss cross-department interactions.</span></li>
+            <li><b>&rarr;</b><span><strong>Operational inefficiencies:</strong> Delays, missing documentation, unacknowledged tasks &amp; unclear task ownership.</span></li>
+            <li><b>&rarr;</b><span><strong>Passive data storage:</strong> Conventional apps store entries and lack real-time interpretation for urgent situations.</span></li>
+          </ul>
+        </div>
+
+        <div class="span-6 start-7 cmp-wrap">
+          <table class="cmp-table">
+            <thead><tr><th>Conventional Hospital Software</th><th>HealOpera &amp; Cognie Approach</th></tr></thead>
+            <tbody>
+              <tr><td data-th="Legacy">Independent departmental apps</td><td data-th="HealOpera">Connected operating layer across existing systems</td></tr>
+              <tr><td data-th="Legacy">Module-centric menu hopping</td><td data-th="HealOpera">Role-oriented workspaces (6 hospital personas)</td></tr>
+              <tr><td data-th="Legacy">Information trapped in silos</td><td data-th="HealOpera">Unified longitudinal patient &amp; operational context</td></tr>
+              <tr><td data-th="Legacy">Manual phone &amp; paper follow-ups</td><td data-th="HealOpera">Cross-department workflow orchestration &amp; escalations</td></tr>
+              <tr><td data-th="Legacy">Isolated static threshold alerts</td><td data-th="HealOpera">Contextual situation intelligence through Cognie</td></tr>
+              <tr><td data-th="Legacy">Unclear cross-team ownership</td><td data-th="HealOpera">Connected tasks, RBAC, tenancy &amp; audit traceability</td></tr>
+            </tbody>
+          </table>
+          <div class="cmp-foot">
+            <span><strong>5 Core Pillars:</strong> Operating layer · Unified UX · Workflow orchestration · Cognie AI · Accountability &amp; governance</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 03 (1H): COGNIE INTELLIGENCE LOOP & WORKED CREATININE EXAMPLE -->
+  <section class="section ground-surface" id="slide-3" data-slide="3" style="--hm:2" aria-labelledby="cognie-h">
+    <div class="wrap">
+      <div class="section-head section-head--compact">
+        <span class="slide-kicker">Slide 03 · Cognie Contextual Intelligence &amp; Worked Example</span>
+        <h2 id="cognie-h">Cognie routes clinical situations from Awareness to Feedback</h2>
+      </div>
+
+      <div class="grid" style="align-items:stretch;flex:1 1 0;min-height:0">
+        <div class="span-5 deck-box deck-box--dark" style="display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <h3>Worked Example: Inpatient Creatinine</h3>
+            <ul class="deck-list" style="margin-top:8px">
+              <li><b>01</b><span><strong>Awareness:</strong> Recognizes new LIS creatinine (178 &mu;mol/L) alongside active gentamicin MAR order &amp; fluid I/O.</span></li>
+              <li><b>02</b><span><strong>Advice:</strong> MedGemma 1.5 4B extracts strict JSON fields; MedGemma 27B text drafts cited summary for clinician review.</span></li>
+              <li><b>03</b><span><strong>Action:</strong> Physician approves holding evening dose &amp; ordering repeat BMP inside the Doctor Workspace.</span></li>
+              <li><b>04</b><span><strong>Outcome:</strong> Records downstream renal lab changes &amp; nursing/pharmacy follow-through across Ward 4B.</span></li>
+              <li><b>05</b><span><strong>Feedback:</strong> Feeds verified clinical resolution back into benchmark evaluation and prioritization tuning.</span></li>
+            </ul>
+          </div>
+          <div class="cmp-foot" style="border-radius:8px;margin-top:10px">
+            <span><strong>Cross-domain intelligence:</strong> Cognie synthesizes linked events with evidence citations under human governance.</span>
+          </div>
+        </div>
+
+        <div class="span-7" style="min-height:0;display:flex;flex-direction:column">
+          <div class="ui app fill" role="img" aria-label="Cognie gateway routing inpatient creatinine situation across roles and medical models" data-ui-pause-host>
+            <div class="app__pane app__pane--list" data-ui-still>
+              <div class="ui ui-panel ui-win" data-ui="window">
+                <div class="ui-win__bar">
+                  <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="ui-win__crumb">HealOpera <i>/</i> <b>Cognie Situation Queue</b></span>
+                </div>
+                <div class="ui-win__body">
+                  <nav class="ui-win__side" aria-hidden="true">
+                    <span class="ui-win__nav is-on">Situations<em>6</em></span>
+                    <span class="ui-win__nav">Physician<em>2</em></span>
+                    <span class="ui-win__nav">Pending<em>3</em></span>
+                    <span class="ui-win__label">FHIR Feeds</span>
+                    <span class="ui-win__nav"><span class="ui-win__hash">#</span>LIS Labs</span>
+                    <span class="ui-win__nav"><span class="ui-win__hash">#</span>IPD MAR</span>
+                  </nav>
+                  <div class="ui-win__main">
+                    <div class="ui-win__cols" aria-hidden="true"><span>Role</span><span>Task</span><span>LLM</span><span>Age</span></div>
+                    <ul class="ui-win__rows">
+                      <li class="ui-win__row is-sel"><span class="ui-avatar" data-tone="1">DR</span><span class="ui-win__who">Doctor IPD</span><span class="ui-win__sub">Creatinine 178 &mu;mol/L trend</span><span class="ui-win__st is-you">27B text</span><span class="ui-win__age">1m</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="2">LB</span><span class="ui-win__who">Laboratory</span><span class="ui-win__sub">JSON unit schema parse</span><span class="ui-win__st is-work">1.5 4B</span><span class="ui-win__age">2m</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="3">NR</span><span class="ui-win__who">Nurse IPD</span><span class="ui-win__sub">Fluid I/O &amp; SBAR draft</span><span class="ui-win__st is-done">27B text</span><span class="ui-win__age">5m</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="4">PH</span><span class="ui-win__who">Pharmacy</span><span class="ui-win__sub">Aminoglycoside MAR check</span><span class="ui-win__st is-done">27B text</span><span class="ui-win__age">7m</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="5">RD</span><span class="ui-win__who">Radiology</span><span class="ui-win__sub">CXR / CT finding lookup</span><span class="ui-win__st">1.5 4B</span><span class="ui-win__age">11m</span></li>
+                      <li class="ui-win__row"><span class="ui-avatar" data-tone="1">SR</span><span class="ui-win__who">Surgeon</span><span class="ui-win__sub">Pre-op allergy reconciliation</span><span class="ui-win__st is-done">27B text</span><span class="ui-win__age">16m</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="app__pane app__pane--open" data-ui-loop>
+              <div class="ui ui-panel ui-chat" data-ui="chat">
+                <div class="ui-head">
+                  <span class="ui-agent" aria-hidden="true"></span>
+                  <div class="ui-title">Ward 4B · Cognie Gateway</div>
+                  <span class="ui-chat__online">Audited</span>
+                  <span class="ui-spacer"></span>
+                </div>
+                <div class="ui-chat__body">
+                  <div class="ui-chat__day">Awareness &rarr; Advice &rarr; Action &rarr; Outcome &rarr; Feedback</div>
+                  <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">New LIS creatinine 178 &mu;mol/L arrived. Correlate with 48h trend, gentamicin MAR, and urine output.</span></div>
+                  <div class="ui-msg ui-msg--bot" data-chat-a>
+                    <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                    <span class="ui-msg__col">
+                      <span class="ui-chat__answer"><b>Advice:</b> Creatinine rose +66 &mu;mol/L vs 112 baseline. Active evening gentamicin flagged for <b>attending review</b>.</span>
+                      <span class="ui-chat__srcs">
+                        <span class="ui-chat__src">MedGemma 1.5 4B (LIS)</span>
+                        <span class="ui-chat__src">MedGemma 27B text</span>
+                      </span>
+                    </span>
+                  </div>
+                  <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Physician action logged: hold evening dose, order BMP, track outcome.</span></div>
+                </div>
+                <div class="ui-chat__input">
+                  <span class="ui-chat__ph">Schema validated · Signature + audit ID #AU-9042</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 04 (1H): GOOGLE MEDGEMMA FAMILY -->
+  <section class="section" id="slide-4" data-slide="4" style="--hm:2" aria-labelledby="medgemma-h">
+    <div class="wrap">
+      <div class="section-head section-head--compact">
+        <span class="slide-kicker">Slide 04 · Google MedGemma Open-Weight Checkpoints</span>
+        <h2 id="medgemma-h">MedGemma checkpoints: multimodal vs text-only capabilities</h2>
+        <p class="section-head__sub">Primary self-hosted candidates for HealOpera image/lab extraction (1.5 4B) and long-context clinical reasoning (27B).</p>
+      </div>
+
+      <div class="cmp-wrap">
+        <table class="cmp-table">
+          <thead>
+            <tr><th>Checkpoint ID</th><th>Params</th><th>Inputs &amp; Best Clinical Fit</th><th>Context</th><th>Reported MedQA (4-opt)</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-th="Checkpoint"><span class="cmp-model"><img src="assets/icons/gemini.svg" alt="" width="14" height="14"><span class="cmp-code">google/medgemma-1.5-4b-it</span></span></td>
+              <td data-th="Params">4B class</td>
+              <td data-th="Fit"><strong>Text + Medical Images:</strong> Lab-report JSON extraction, anatomy localization, CT/MRI volumes &amp; pathology slides.</td>
+              <td data-th="Context">128K tokens</td>
+              <td data-th="MedQA"><span class="score-pill"><span class="score-bar"><i style="--p:69.1%"></i></span>69.1% zero-shot</span><span class="cmp-sub">+4.7 pts over v1 4B</span></td>
+            </tr>
+            <tr>
+              <td data-th="Checkpoint"><span class="cmp-model"><img src="assets/icons/gemini.svg" alt="" width="14" height="14"><span class="cmp-code">google/medgemma-4b-it</span></span></td>
+              <td data-th="Params">4B class</td>
+              <td data-th="Fit"><strong>Text + Images (v1 baseline):</strong> Original release used solely to benchmark whether 1.5 improves hospital tasks.</td>
+              <td data-th="Context">128K tokens</td>
+              <td data-th="MedQA"><span class="score-pill"><span class="score-bar"><i style="--p:64.4%"></i></span>64.4% zero-shot</span><span class="cmp-sub">Four-option MedQA</span></td>
+            </tr>
+            <tr>
+              <td data-th="Checkpoint"><span class="cmp-model"><img src="assets/icons/gemini.svg" alt="" width="14" height="14"><span class="cmp-code">google/medgemma-27b-it</span></span></td>
+              <td data-th="Params">27B class</td>
+              <td data-th="Fit"><strong>Text + Images:</strong> Larger multimodal variant to benchmark directly vs 1.5 4B across specific imaging workflows.</td>
+              <td data-th="Context">128K tokens</td>
+              <td data-th="MedQA"><span class="score-pill"><span class="score-bar"><i style="--p:87.0%"></i></span>85.3% / 87.0%</span><span class="cmp-sub">Zero-shot / best-of-5</span></td>
+            </tr>
+            <tr>
+              <td data-th="Checkpoint"><span class="cmp-model"><img src="assets/icons/gemini.svg" alt="" width="14" height="14"><span class="cmp-code">google/medgemma-27b-text-it</span></span></td>
+              <td data-th="Params">27B class</td>
+              <td data-th="Fit"><strong>Text Only:</strong> Strongest self-hosted baseline for clinical Q&amp;A, guidelines, IPD SBAR handovers &amp; discharge drafts.</td>
+              <td data-th="Context">128K tokens</td>
+              <td data-th="MedQA"><span class="score-pill"><span class="score-bar"><i style="--p:89.8%"></i></span>87.7% / 89.8%</span><span class="cmp-sub">Zero-shot / best-of-5</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="notes-row">
+        <div class="note-card">
+          <h3>Release Version &amp; Modality</h3>
+          The verified <strong>1.5</strong> checkpoint here is <strong>4B</strong>; both 27B checkpoints come from the original MedGemma release. Only <code>medgemma-27b-it</code> accepts images.
+        </div>
+        <div class="note-card">
+          <h3>-it vs -pt Checkpoint Rules</h3>
+          Start with <code>-it</code> (instruction-tuned) checkpoints for chat, Q&amp;A, and extraction. <code>-pt</code> (pretrained) is only a base for downstream fine-tuning.
+        </div>
+        <div class="note-card">
+          <h3>Exam Recall vs Lab Extraction</h3>
+          +4.7 pts on MedQA reflects multiple-choice knowledge. Potassium value and unit extraction on scans requires dedicated benchmark evaluation.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 05 (1H): OPEN-WEIGHT PEERS & CLOSED HOSTED BENCHMARKS -->
+  <section class="section ground-surface" id="slide-5" data-slide="5" style="--hm:2" aria-labelledby="peers-h">
+    <div class="wrap">
+      <div class="models-bar">
+        <div>
+          <span class="slide-kicker">Slide 05 · Other Open-Weight Models &amp; Closed Reference Systems</span>
+          <h2 id="peers-h" style="font-size:clamp(22px,1.5vw+14px,34px)">11 peer checkpoints &amp; closed benchmarks compared</h2>
+        </div>
+        <div class="filter-pills" role="group" aria-label="Filter model group focus">
+          <button class="filter-pill" type="button" data-model-filter="all" aria-pressed="true">Show all (11)</button>
+          <button class="filter-pill" type="button" data-model-filter="open" aria-pressed="false">Open weights (7)</button>
+          <button class="filter-pill" type="button" data-model-filter="closed" aria-pressed="false">Closed models (4)</button>
+        </div>
+      </div>
+
+      <div class="cmp-wrap">
+        <table class="cmp-table cmp-table--dense" id="peer-table">
+          <thead>
+            <tr><th>Model / System</th><th>Weights / Params</th><th>Context</th><th>Features &amp; Clinical Fit</th><th>Reported Score &amp; Protocol</th></tr>
+          </thead>
+          <tbody>
+            <tr data-kind="open"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/meta.svg" alt="" width="14" height="14">Med42-v2</span></td><td data-th="Params">Open · 8B, 70B</td><td data-th="Context">8K Llama 3 base</td><td data-th="Fit">Text clinical instruction; compare 8B vs MedGemma 4B &amp; 70B as baseline.</td><td data-th="Score"><strong>79.10%</strong> (70B zero-shot, EleutherAI harness)</td></tr>
+            <tr data-kind="open"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/hugging-face.svg" alt="" width="14" height="14">OpenBioLLM</span></td><td data-th="Params">Open · 8B, 70B</td><td data-th="Context">8K Llama 3 base</td><td data-th="Fit">Text biomedical Q&amp;A baseline; protocol-matched re-eval with Med42.</td><td data-th="Score"><strong>76.90%</strong> (70B in Med42 zero-shot re-eval)</td></tr>
+            <tr data-kind="open"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/hugging-face.svg" alt="" width="14" height="14">Lingshu</span></td><td data-th="Params">Open · 7B/8B, 32B</td><td data-th="Context">Verify runtime</td><td data-th="Fit">Multimodal image+text Q&amp;A and report generation alternative.</td><td data-th="Score"><strong>66.6 avg</strong> (32B suite vs 54.8 original MedGemma 4B-IT)</td></tr>
+            <tr data-kind="open"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/mistral.svg" alt="" width="14" height="14">BioMistral</span></td><td data-th="Params">Open · 7B</td><td data-th="Context">Verify runtime</td><td data-th="Fit">Compact legacy biomedical literature text &amp; extraction baseline.</td><td data-th="Score">No protocol-matched MedQA figure cited here</td></tr>
+            <tr data-kind="open"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/meta.svg" alt="" width="14" height="14">MEDITRON</span></td><td data-th="Params">Open · 7B, 70B</td><td data-th="Context">4K (70B doc)</td><td data-th="Fit">Older Llama 2 family; 4K window limits long longitudinal prompts.</td><td data-th="Score"><strong>64.4%</strong> MedQA (70B single card setup)</td></tr>
+            <tr data-kind="open"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/meta.svg" alt="" width="14" height="14">Med42 v1</span></td><td data-th="Params">Open · 70B</td><td data-th="Context">4K</td><td data-th="Fit">Original M42 legacy text model; distinct from newer Med42-v2.</td><td data-th="Score"><strong>61.5%</strong> MedQA (original card evaluation)</td></tr>
+            <tr data-kind="open"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/hugging-face.svg" alt="" width="14" height="14">Reasoning-Medical-27B</span></td><td data-th="Params">Open · 27B</td><td data-th="Context">262K / 1.01M ext</td><td data-th="Fit">Community long-context reasoning; verify effective context in runtime.</td><td data-th="Score"><strong>93.0% two-shot</strong> (self-reported baseline)</td></tr>
+            <tr data-kind="closed"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/gemini.svg" alt="" width="14" height="14">Med-PaLM 2</span></td><td data-th="Params">Closed · undisclosed</td><td data-th="Context">Undisclosed</td><td data-th="Fit">Closed medical instruction system reference; private weights.</td><td data-th="Score"><strong>Up to 86.5%</strong> MedQA</td></tr>
+            <tr data-kind="closed"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/gemini.svg" alt="" width="14" height="14">Med-Gemini</span></td><td data-th="Params">Closed · undisclosed</td><td data-th="Context">Undisclosed</td><td data-th="Fit">Closed research system with uncertainty-guided web search strategy.</td><td data-th="Score"><strong>91.1%</strong> MedQA (system with web search)</td></tr>
+            <tr data-kind="closed"><td data-th="Model"><span class="cmp-model"><img src="assets/icons/gemini.svg" alt="" width="14" height="14">Gemini 3 Flash / Pro</span></td><td data-th="Params">Closed general models</td><td data-th="Context">Hosted API</td><td data-th="Fit">Closed hosted comparators cited in MedGemma 1.5 technical report.</td><td data-th="Score"><strong>94.3%</strong> (Flash) · <strong>95.1%</strong> (Pro) 4-opt MedQA</td></tr>
+          </tbody>
+        </table>
+        <div class="cmp-foot">
+          <span><strong>Context note:</strong> Advertised 8K/128K/1M limits show accepted input tokens; retrieval quality in quantized builds needs testing.</span>
+          <span><strong>Sizing note:</strong> Closed model parameters stay undisclosed; size local GPUs strictly from open weights.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 06 (1H): WEIGHTS & GPU MEMORY SIZING -->
+  <section class="section" id="slide-6" data-slide="6" style="--hm:2" aria-labelledby="weights-h">
+    <div class="wrap">
+      <div class="section-head section-head--compact">
+        <span class="slide-kicker">Slide 06 · Weight Arithmetic vs Production GPU Memory</span>
+        <h2 id="weights-h">Model weights and GPU VRAM planning</h2>
+        <p class="section-head__sub">Parameter count represents learned values (~2 B/param FP16, ~1 B 8-bit, ~0.5 B 4-bit decimal GB), while live inference adds cache &amp; vision memory.</p>
+      </div>
+
+      <div class="grid" style="align-items:start">
+        <div class="span-7 stack-4">
+          <div class="cmp-wrap">
+            <table class="cmp-table">
+              <thead>
+                <tr><th>Size class</th><th>BF16 / FP16</th><th>8-bit raw</th><th>4-bit raw</th><th>Typical HealOpera Candidates</th></tr>
+              </thead>
+              <tbody>
+                <tr><td data-th="Class"><span class="cmp-code">4B</span></td><td data-th="FP16">8 GB</td><td data-th="8-bit">4 GB</td><td data-th="4-bit">2 GB</td><td data-th="Models">MedGemma 1.5 4B IT, MedGemma 4B IT</td></tr>
+                <tr><td data-th="Class"><span class="cmp-code">7B</span></td><td data-th="FP16">14 GB</td><td data-th="8-bit">7 GB</td><td data-th="4-bit">3.5 GB</td><td data-th="Models">BioMistral 7B, Lingshu 7B, MEDITRON 7B</td></tr>
+                <tr><td data-th="Class"><span class="cmp-code">8B</span></td><td data-th="FP16">16 GB</td><td data-th="8-bit">8 GB</td><td data-th="4-bit">4 GB</td><td data-th="Models">Med42-v2 8B, OpenBioLLM 8B</td></tr>
+                <tr><td data-th="Class"><span class="cmp-code">27B</span></td><td data-th="FP16">54 GB</td><td data-th="8-bit">27 GB</td><td data-th="4-bit">13.5 GB</td><td data-th="Models">MedGemma 27B text / IT, Reasoning-Medical-27B</td></tr>
+                <tr><td data-th="Class"><span class="cmp-code">32B</span></td><td data-th="FP16">64 GB</td><td data-th="8-bit">32 GB</td><td data-th="4-bit">16 GB</td><td data-th="Models">Lingshu 32B multimodal</td></tr>
+                <tr><td data-th="Class"><span class="cmp-code">70B</span></td><td data-th="FP16">140 GB</td><td data-th="8-bit">70 GB</td><td data-th="4-bit">35 GB</td><td data-th="Models">Med42-v2 70B, OpenBioLLM 70B, MEDITRON 70B</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="vram-card" id="vram-explorer">
+            <div class="vram-card__top">
+              <strong style="font-size:13px">Interactive Weight &amp; Deployment Sizing Inspector</strong>
+              <div class="vram-tabs" role="group" aria-label="Select model class">
+                <button class="vram-tab" type="button" data-size="4B" aria-pressed="false">4B</button>
+                <button class="vram-tab" type="button" data-size="7B" aria-pressed="false">7B</button>
+                <button class="vram-tab" type="button" data-size="8B" aria-pressed="false">8B</button>
+                <button class="vram-tab" type="button" data-size="27B" aria-pressed="true">27B</button>
+                <button class="vram-tab" type="button" data-size="32B" aria-pressed="false">32B</button>
+                <button class="vram-tab" type="button" data-size="70B" aria-pressed="false">70B</button>
+              </div>
+            </div>
+            <div class="vram-metrics">
+              <div class="vram-m"><span>BF16 / FP16 Weight</span><strong id="vr-fp16">54 GB</strong></div>
+              <div class="vram-m"><span>8-bit Raw Weight</span><strong id="vr-8b">27 GB</strong></div>
+              <div class="vram-m"><span>4-bit Raw Weight</span><strong id="vr-4b">13.5 GB</strong></div>
+            </div>
+            <div class="vram-warn" id="vr-note">
+              <strong>Deployment check (27B):</strong> Raw 4-bit weights (13.5 GB) exceed 16 GB GPU limits in live workloads once long 128K KV cache, image encoders, quantization scales &amp; ward traffic run concurrently.
+            </div>
+          </div>
+        </div>
+
+        <div class="span-5 stack-4">
+          <div class="deck-box">
+            <h3>Extra Runtime VRAM Overhead</h3>
+            <ul class="deck-list">
+              <li><b>+</b><span><strong>Scale &amp; unquantized layers:</strong> Quantized builds keep scaling factors and higher-precision head/norm tensors.</span></li>
+              <li><b>+</b><span><strong>KV attention cache:</strong> Long 128K clinical histories expand cache memory rapidly per concurrent session.</span></li>
+              <li><b>+</b><span><strong>Vision encoder buffers:</strong> High-res pathology slides &amp; CT/MRI volumes allocate temporary image tensors.</span></li>
+              <li><b>+</b><span><strong>Multi-role concurrency:</strong> Measure peak memory with real prompts and batch size before sizing cluster nodes.</span></li>
+            </ul>
+          </div>
+
+          <div data-ui-still>
+            <div class="ui ui-panel ui-term" data-ui="terminal-run" style="width:100%">
+              <div class="ui-term__head">
+                <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="ui-term__title">cognie/gateway-vram</span>
+                <span class="ui-meta">vLLM</span>
+              </div>
+              <div class="ui-term__screen">
+                <div class="ui-term__track">
+                  <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/</span><span class="ui-term__sig">$</span><span class="ui-term__typed">profile --peak</span></div>
+                  <div class="ui-term__ln ui-term__log"><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">medgemma-1.5-4b</span><span class="ui-term__n">2 GB</span><span class="ui-term__t">vision</span></div>
+                  <div class="ui-term__ln ui-term__log"><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">medgemma-27b</span><span class="ui-term__n">13.5 GB</span><span class="ui-term__t">&gt;16G</span></div>
+                  <div class="ui-term__ln ui-term__done"><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>Measure KV + peak</b><span class="ui-term__dim">pre-deploy</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 07 (1H): PRODUCTION ACCURACY RUBRICS -->
+  <section class="section bg-band bg-bleed section--rule" id="accuracy" data-slide="7" style="--hm:2" aria-labelledby="accuracy-h">
+    <div class="wrap">
+      <div class="grid grid--middle">
+        <div class="span-6">
+          <div class="section-head section-head--compact">
+            <span class="slide-kicker" style="color:var(--ink);opacity:0.75">Slide 07 · What "Actual Accuracy" Must Measure</span>
+            <h2 id="accuracy-h">Production accuracy rubrics beyond MedQA exams</h2>
+            <p class="section-head__sub">Compare candidate checkpoints at target quantization on HealOpera's four core clinical workflows.</p>
+          </div>
+          <ul class="rows">
+            <li><span class="rows__name">Lab report &rarr; JSON</span><span class="rows__value">MedGemma 1.5 4B</span><p>Score each field: test name, value, unit, ref range &amp; date. Right numeric value with wrong unit fails; count missing vs invented separately.</p></li>
+            <li><span class="rows__name">Guidelines &amp; literature Q&amp;A</span><span class="rows__value">MedGemma 27B text</span><p>Use identical retrieved passages across models; verify citation grounding, exception preservation &amp; clear abstention under ambiguity.</p></li>
+            <li><span class="rows__name">Clinical-note summarization</span><span class="rows__value">Omission Audit</span><p>Check against original note for omitted or fabricated facts — especially allergies, medication changes &amp; follow-up instructions.</p></li>
+            <li><span class="rows__name">Image-to-report &amp; Q&amp;A</span><span class="rows__value">Modality-split</span><p>Evaluate per modality &amp; finding (X-ray, CT, pathology independently); verify missed/unsupported findings plus left/right side &amp; location.</p></li>
+          </ul>
+        </div>
+
+        <div class="span-6 start-7">
+          <div class="stats" data-moment="counter-rolls" data-moment-opts='{"duration":250,"stagger":0}'>
+            <div><p class="t-stat">87.7%</p><p class="t-small muted">MedGemma 27B text zero-shot MedQA benchmark</p></div>
+            <div><p class="t-stat">69.1%</p><p class="t-small muted">MedGemma 1.5 4B zero-shot 4-option MedQA</p></div>
+            <div><p class="t-stat">89.8%</p><p class="t-small muted">MedGemma 27B text best-of-five inference score</p></div>
+            <div><p class="t-stat">37</p><p class="t-small muted">Native HIS domain modules in HealOpera</p></div>
+          </div>
+
+          <div class="proto-pills">
+            <div class="proto-pill"><b>Why Protocols Differ</b>Zero-shot (0 examples), two-shot (2 examples: 93.0%), best-of-5 (89.8%) &amp; web search (91.1%) measure distinct setups.</div>
+            <div class="proto-pill"><b>Clinical Oversight Boundary</b>Exam benchmarks measure question recall only; clinicians always verify diagnosis and prescribing decisions.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 08 (1H): 6 PLATFORM LAYERS & INTEROPERABILITY ARCHITECTURE -->
+  <section class="section" id="architecture" data-slide="8" style="--hm:2" aria-labelledby="architecture-h">
+    <div class="wrap">
+      <div class="section-head section-head--compact">
+        <span class="slide-kicker">Slide 08 · HealOpera Layered Fabric &amp; Cognie Model Gateway</span>
+        <h2 id="architecture-h">HealOpera architecture: six layers above hospital software</h2>
+        <p class="section-head__sub">HL7, FHIR, APIs, and event streams integrate legacy HIMS, EHR, LIS, RIS/PACS, Pharmacy, Billing, and HRMS alongside existing systems.</p>
+      </div>
+
+      <div class="grid">
+        <div class="dg-card span-6">
+          <div class="dg-card__head">
+            <h3>Cognie Model Gateway Pipeline</h3>
+            <span class="dg-card__tag">FHIR Context &rarr; Schema JSON &rarr; Audit</span>
+          </div>
+          <svg class="arch-svg" viewBox="0 0 600 216" role="img" aria-label="Flow diagram of HL7 and FHIR events routed via Cognie Gateway to MedGemma 1.5 4B, MedGemma 27B text, and Med42-v2 before JSON schema check and physician sign-off.">
+            <rect x="16" y="76" width="112" height="64" rx="8" fill="#131824" stroke="#2c3548"/>
+            <text x="72" y="104" text-anchor="middle" fill="#5ab9fc" font-family="JetBrains Mono,monospace" font-size="11">HL7 &amp; FHIR</text>
+            <text x="72" y="122" text-anchor="middle" fill="#a7b1c2" font-size="11">HIS/LIS/PACS</text>
+
+            <rect x="162" y="70" width="116" height="76" rx="10" fill="#182235" stroke="#5ab9fc" stroke-width="1.5"/>
+            <text x="220" y="102" text-anchor="middle" fill="#e9edf3" font-weight="600" font-size="13">Cognie</text>
+            <text x="220" y="120" text-anchor="middle" fill="#5ab9fc" font-family="JetBrains Mono,monospace" font-size="10.5">Router + RAG</text>
+
+            <rect x="316" y="18" width="136" height="48" rx="8" fill="#131824" stroke="#2c3548"/>
+            <text x="384" y="40" text-anchor="middle" fill="#e9edf3" font-size="12" font-weight="500">MedGemma 1.5 4B</text>
+            <text x="384" y="55" text-anchor="middle" fill="#a7b1c2" font-size="10.5">Lab JSON &amp; CT/MRI</text>
+
+            <rect x="316" y="84" width="136" height="48" rx="8" fill="#131824" stroke="#5ab9fc"/>
+            <text x="384" y="106" text-anchor="middle" fill="#e9edf3" font-size="12" font-weight="500">MedGemma 27B</text>
+            <text x="384" y="121" text-anchor="middle" fill="#5ab9fc" font-size="10.5">SBAR &amp; Clinical Q&amp;A</text>
+
+            <rect x="316" y="150" width="136" height="48" rx="8" fill="#131824" stroke="#2c3548"/>
+            <text x="384" y="172" text-anchor="middle" fill="#e9edf3" font-size="12" font-weight="500">Med42-v2 Baseline</text>
+            <text x="384" y="187" text-anchor="middle" fill="#a7b1c2" font-size="10.5">Offline Eval Peer</text>
+
+            <rect x="486" y="70" width="98" height="76" rx="8" fill="#131824" stroke="#2c3548"/>
+            <text x="535" y="98" text-anchor="middle" fill="#e9edf3" font-weight="500" font-size="12">Sign-Off</text>
+            <text x="535" y="115" text-anchor="middle" fill="#a7b1c2" font-size="10.5">Schema +</text>
+            <text x="535" y="129" text-anchor="middle" fill="#5ab9fc" font-size="10.5">Audit Log</text>
+
+            <path class="arch-flow" d="M128 108 H162" stroke="#5ab9fc" stroke-width="1.6" fill="none"/>
+            <path class="arch-flow" d="M278 98 C297 98, 297 42, 316 42" stroke="#5ab9fc" stroke-width="1.5" fill="none"/>
+            <path class="arch-flow" d="M278 108 H316" stroke="#5ab9fc" stroke-width="1.8" fill="none"/>
+            <path class="arch-flow" d="M278 118 C297 118, 297 174, 316 174" stroke="#5ab9fc" stroke-width="1.4" fill="none"/>
+            <path class="arch-flow" d="M452 42 C470 42, 470 98, 486 98" stroke="#a7b1c2" stroke-width="1.4" fill="none"/>
+            <path class="arch-flow" d="M452 108 H486" stroke="#5ab9fc" stroke-width="1.8" fill="none"/>
+            <path class="arch-flow" d="M452 174 C470 174, 470 118, 486 118" stroke="#a7b1c2" stroke-width="1.4" fill="none"/>
+          </svg>
+        </div>
+
+        <div class="dg-card span-6 start-7">
+          <div class="dg-card__head">
+            <h3>Integration-First Interoperability</h3>
+            <span class="dg-card__tag">Layer 4 · APIs, HL7 &amp; FHIR R4</span>
+          </div>
+          <svg class="arch-svg" viewBox="0 0 600 216" role="img" aria-label="Architecture diagram showing HIS/HIMS, EHR, LIS, RIS/PACS, Pharmacy, Billing and HRMS integrating via HL7 and FHIR into HealOpera workspaces and governance.">
+            <g font-size="11" fill="#e9edf3">
+              <rect x="16" y="12" width="142" height="28" rx="6" fill="#131824" stroke="#2c3548"/><text x="87" y="30" text-anchor="middle">HIS / HIMS Admin</text>
+              <rect x="16" y="46" width="142" height="28" rx="6" fill="#131824" stroke="#2c3548"/><text x="87" y="64" text-anchor="middle">EMR / EHR Records</text>
+              <rect x="16" y="80" width="142" height="28" rx="6" fill="#131824" stroke="#2c3548"/><text x="87" y="98" text-anchor="middle">LIS Laboratory</text>
+              <rect x="16" y="114" width="142" height="28" rx="6" fill="#131824" stroke="#2c3548"/><text x="87" y="132" text-anchor="middle">RIS / PACS Imaging</text>
+              <rect x="16" y="148" width="142" height="28" rx="6" fill="#131824" stroke="#2c3548"/><text x="87" y="166" text-anchor="middle">Pharmacy &amp; MAR</text>
+              <rect x="16" y="182" width="142" height="28" rx="6" fill="#131824" stroke="#2c3548"/><text x="87" y="200" text-anchor="middle">Billing &amp; HRMS</text>
+            </g>
+
+            <rect x="224" y="64" width="130" height="88" rx="10" fill="#182235" stroke="#5ab9fc" stroke-width="1.5"/>
+            <text x="289" y="100" text-anchor="middle" fill="#e9edf3" font-weight="600" font-size="12.5">HL7 &amp; FHIR</text>
+            <text x="289" y="118" text-anchor="middle" fill="#5ab9fc" font-family="JetBrains Mono,monospace" font-size="10.5">Layer 4 Bridge</text>
+            <text x="289" y="135" text-anchor="middle" fill="#a7b1c2" font-size="10">Events + RBAC + Audit</text>
+
+            <rect x="412" y="32" width="172" height="152" rx="10" fill="#131824" stroke="#2c3548"/>
+            <text x="498" y="60" text-anchor="middle" fill="#5ab9fc" font-family="JetBrains Mono,monospace" font-size="11">UNIFIED OS LAYER</text>
+            <text x="498" y="86" text-anchor="middle" fill="#e9edf3" font-size="12.5" font-weight="500">37 Native HIS Modules</text>
+            <text x="498" y="110" text-anchor="middle" fill="#e9edf3" font-size="12.5" font-weight="500">6 Role Workspaces</text>
+            <text x="498" y="134" text-anchor="middle" fill="#e9edf3" font-size="12.5" font-weight="500">Orchestration &amp; SBAR</text>
+            <text x="498" y="158" text-anchor="middle" fill="#a7b1c2" font-size="11">Tenant Isolation · Audit</text>
+
+            <g class="arch-flow" stroke="#5ab9fc" stroke-width="1.4" fill="none">
+              <path d="M158 26 C192 26, 192 90, 224 90"/>
+              <path d="M158 60 C192 60, 192 98, 224 98"/>
+              <path d="M158 94 H224"/>
+              <path d="M158 128 C192 128, 192 114, 224 114"/>
+              <path d="M158 162 C192 162, 192 124, 224 124"/>
+              <path d="M158 196 C192 196, 192 134, 224 134"/>
+              <path d="M354 108 H412" stroke-width="1.8"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="layers-strip" aria-label="Six HealOpera platform layers">
+        <div class="layer-pill"><b>Experience</b><span>6 Role-Oriented Workspaces</span></div>
+        <div class="layer-pill"><b>Orchestration</b><span>Tasks, SBAR &amp; Escalations</span></div>
+        <div class="layer-pill"><b>Domain Core</b><span>37 Native HIS Modules</span></div>
+        <div class="layer-pill"><b>Interop</b><span>HL7, FHIR, APIs, Events</span></div>
+        <div class="layer-pill"><b>Governance</b><span>IAM, RBAC, Tenancy, Audit</span></div>
+        <div class="layer-pill"><b>Cognie</b><span>Contextual Evidence AI</span></div>
+      </div>
+
+      <div class="arch-marquee" data-edge-free data-moment="marquee-row" data-moment-opts='{"speed":34}'>
+        <ul class="mo-mq__track">
+          <li class="mq-chip">HIMS Interop</li>
+          <li class="mq-chip">FHIR R4</li>
+          <li class="mq-chip">HL7 v2</li>
+          <li class="mq-chip">IPD SBAR Handover</li>
+          <li class="mq-chip">Fluid I/O &amp; MAR</li>
+          <li class="mq-chip">RIS &amp; PACS Connectivity</li>
+          <li class="mq-chip">Lab JSON Extraction</li>
+          <li class="mq-chip">Role-Based Access</li>
+          <li class="mq-chip">Tenant Isolation</li>
+          <li class="mq-chip">Immutable Audit Trail</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 09 (1H): 37 HOSPITAL MODULES & 9-STAGE PATIENT JOURNEY -->
+  <section class="section ground-surface" id="slide-9" data-slide="9" style="--hm:2" aria-labelledby="domains-h">
+    <div class="wrap">
+      <div class="section-head section-head--compact">
+        <span class="slide-kicker">Slide 09 · 37 Native HIS Modules &amp; 9-Stage Connected Patient Journey</span>
+        <h2 id="domains-h">All hospital departments linked across one continuous journey</h2>
+      </div>
+
+      <div class="domains-grid">
+        <div class="dom-card"><h3>Registration &amp; Admin<span>REG</span></h3><p>Demographics, IDs, encounter linkage, admissions &amp; bed movement.</p></div>
+        <div class="dom-card"><h3>Appointments<span>APPT</span></h3><p>Consultation scheduling, doctor slots, visit tracking &amp; OPD queues.</p></div>
+        <div class="dom-card"><h3>Outpatient (OPD)<span>OPD</span></h3><p>OPD notes, patient context, investigations &amp; e-prescriptions.</p></div>
+        <div class="dom-card"><h3>Inpatient (IPD)<span>IPD</span></h3><p>Beds, nursing obs, MAR, fluid I/O, SBAR handovers &amp; dual discharge.</p></div>
+        <div class="dom-card"><h3>EMR / EHR<span>EMR</span></h3><p>Longitudinal clinical history, vitals, diagnoses, orders &amp; amendments.</p></div>
+        <div class="dom-card"><h3>Laboratory (LIS)<span>LIS</span></h3><p>Lab orders, sample custody, results linkage &amp; sample rejections.</p></div>
+        <div class="dom-card"><h3>Radiology &amp; PACS<span>PACS</span></h3><p>Imaging orders, modality workflows, report association &amp; PACS access.</p></div>
+        <div class="dom-card"><h3>Pharmacy Ops<span>PHARM</span></h3><p>Prescriptions, medication administration records &amp; drug traceability.</p></div>
+        <div class="dom-card"><h3>Billing &amp; Revenue<span>REV</span></h3><p>Service charges, billing workflows, insurance &amp; revenue visibility.</p></div>
+        <div class="dom-card"><h3>Doctor &amp; Nurse Ops<span>CLIN</span></h3><p>Clinician task lists, shift handovers, escalations &amp; nursing discharge.</p></div>
+        <div class="dom-card"><h3>Surgical Workflows<span>SURG</span></h3><p>Dedicated Surgeon workspace synced with inpatient &amp; diagnostic teams.</p></div>
+        <div class="dom-card"><h3>Workforce &amp; HRMS<span>OPS</span></h3><p>Task ownership &amp; team orchestration distinct from admin HRMS records.</p></div>
+      </div>
+
+      <div class="journey-bar" aria-label="Nine-stage connected patient journey">
+        <div class="j-step"><b>01</b>Registration &amp; ID context</div>
+        <div class="j-step"><b>02</b>Appointment &amp; OPD queue</div>
+        <div class="j-step"><b>03</b>Clinical assessment</div>
+        <div class="j-step"><b>04</b>LIS &amp; PACS diagnostics</div>
+        <div class="j-step"><b>05</b>Pharmacy &amp; MAR link</div>
+        <div class="j-step"><b>06</b>Inpatient admission</div>
+        <div class="j-step"><b>07</b>Multi-role IPD care</div>
+        <div class="j-step"><b>08</b>Nurse &amp; doctor discharge</div>
+        <div class="j-step"><b>09</b>Outcome &amp; feedback</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10 (2H .g2.g2m): SIX ROLE WORKSPACES (LIVE PREVIEWS) -->
+  <section class="section g2 g2m" id="workspaces" data-slide="10" aria-labelledby="workspaces-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head section-head--compact">
+          <span class="slide-kicker">Slide 10 · Role-Based Workspaces &amp; Governance Controls</span>
+          <h2 id="workspaces-h">Six HealOpera workspaces built around hospital roles</h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Doctor &amp; Nurse Workspaces (MedGemma 27B text)</h3>
+            <p>Consultation context, IPD observations, fluid I/O, SBAR handovers, and discharge drafts checking allergies &amp; med changes.</p>
+            <div class="panel panel--sky-fall" data-fx="painterly-landscape" data-fx-seed="8" data-fx-palette='{"bg":"#c6d3df","surface":"#d6e0e9","ink":"#25303a","muted":"#5d6873","accent":"#5ab9fc"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0.12,"hillY":0.24,"horizon":0.56,"calm":0.2,"calmX":0.55,"calmY":0.8,"drift":0,"side":1}' style="--calm-k:0%">
+              <div class="stage stage--fade-b">
+                <div class="at-rise fit to-edge" style="--ax:24px;--ay:24px;--fit-max:430px" data-ui-loop>
+                  <div class="ui ui-doc" data-ui="doc">
+                    <article class="ui-doc__page">
+                      <div class="ui-doc__label">IPD Discharge &amp; SBAR Draft</div>
+                      <div class="ui-doc__title">Ward 4B &middot; Renal &amp; Med Review</div>
+                      <div class="ui-doc__text">Documented allergy: <mark class="ui-doc__mark is-on">Penicillin anaphylaxis</mark> preserved from intake.</div>
+                      <div class="ui-doc__text">Creatinine peaked at 178 &mu;mol/L; <mark class="ui-doc__mark" data-kind="Omission check" data-msg="Confirm 72h renal follow-up before sign-off." data-where="Physician &amp; Nurse Discharge">evening gentamicin held</mark>.</div>
+                    </article>
+                    <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+                      <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Omission check</span></div>
+                      <div class="ui-doc__msg" data-doc-msg>Confirm 72h renal follow-up before sign-off.</div>
+                      <div class="ui-doc__where" data-doc-where>Physician Discharge</div>
+                    </aside>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card card--row card--open span-6 start-7">
+            <h3>Laboratory &amp; Radiology Workspaces (MedGemma 1.5 4B)</h3>
+            <p>Parses incoming lab slips into strict unit-validated JSON and links medical imaging localization across PACS &amp; encounters.</p>
+            <div class="panel panel--dusk-fall" data-fx="painterly-landscape" data-fx-seed="19" data-fx-palette='{"bg":"#a3b0b6","surface":"#cfd8dc","ink":"#1a2028","muted":"#545d66","accent":"#c49a6c"}' data-fx-params='{"blur":1,"brush":0.35,"slope":-0.15,"hillY":0.32,"horizon":0.64,"calm":0.2,"calmX":0.4,"calmY":0.8,"drift":0,"side":-1}' style="--calm-k:0%">
+              <div class="stage stage--fade-b">
+                <div class="at-corner to-edge fit" style="--ax:20px;--ay:20px;--fit-max:470px" data-ui-still>
+                  <div class="ui ui-panel ui-code" data-ui="code">
+                    <div class="ui-code__tabs">
+                      <span class="ui-code__tab is-on"><i class="ui-code__lang">JSON</i>lab_extract.json</span>
+                      <span class="ui-code__tab"><i class="ui-code__lang">FHIR</i>Observation</span>
+                    </div>
+                    <pre class="ui-code__pre"><code><span class="ui-code__ln" data-n="1">{</span>
+<span class="ui-code__ln" data-n="2">  <span class="k">"test"</span>: <span class="f">"Serum Potassium"</span>,</span>
+<span class="ui-code__ln is-mark" data-n="3">  <span class="k">"value"</span>: <span class="n">5.8</span>, <span class="k">"unit"</span>: <span class="f">"mmol/L"</span>,</span>
+<span class="ui-code__ln" data-n="4">  <span class="k">"range"</span>: <span class="f">"3.5 - 5.1"</span>,</span>
+<span class="ui-code__ln" data-n="5">  <span class="k">"model"</span>: <span class="f">"medgemma-1.5-4b-it"</span></span>
+<span class="ui-code__ln" data-n="6">}</span></code></pre>
+                    <div class="ui-code__hint"><span class="ui-dot"></span><span>Exact field scoring: right number with wrong unit fails.</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Reception &amp; Pharmacy Workspaces</h3>
+            <p>Keeps patient registration, appointments, prescriptions, and MAR safety checks synchronized across departments.</p>
+            <div class="panel panel--sage-fall" data-fx="painterly-landscape" data-fx-seed="31" data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","muted":"#5f6a5a","accent":"#6c8e63"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0.22,"hillY":0.2,"horizon":0.52,"calm":0.2,"calmX":0.6,"calmY":0.8,"drift":0,"side":1}' style="--calm-k:0%">
+              <div class="stage stage--fade-b">
+                <div class="at-right fit" style="--ax:24px;--ay:22px;--fit-max:420px" data-ui-still>
+                  <div class="ui ui-notify" data-ui="notify">
+                    <ul class="ui-notify__list">
+                      <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Pharmacy MAR review<time>now</time></span><span class="ui-note__body">Dose hold flagged against new LIS creatinine trend</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Review</span></li>
+                      <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="5">RC</span><span class="ui-note__text"><span class="ui-note__title">Reception synced encounter<time>4m</time></span><span class="ui-note__body">IPD admission #4410 linked to Ward 4B workspace</span></span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card card--row card--open span-6 start-7">
+            <h3>Surgeon Workspace &amp; Clinical Governance</h3>
+            <p>Connects surgical workflows to inpatient timelines while Layer 5 enforces RBAC, tenant isolation, and clinician sign-off.</p>
+            <div class="panel panel--sand-fall" data-fx="painterly-landscape" data-fx-seed="43" data-fx-palette='{"bg":"#d9ccb7","surface":"#e9e0d2","ink":"#2a2622","muted":"#6f675c","accent":"#8d7a62"}' data-fx-params='{"blur":1,"brush":0.35,"slope":-0.08,"hillY":0.28,"horizon":0.59,"calm":0.2,"calmX":0.35,"calmY":0.8,"drift":0,"side":-1}' style="--calm-k:0%">
+              <div class="stage stage--fade-b">
+                <div class="at-rise fit" style="--ax:24px;--ay:22px;--fit-max:420px" data-ui-still>
+                  <div class="ui ui-panel ui-toggles" data-ui="toggles">
+                    <div class="ui-head">
+                      <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+                      <div class="ui-title">Governance Policy</div>
+                    </div>
+                    <ul class="ui-toggles__list">
+                      <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Require physician sign-off</span><span class="ui-tg__sub">Cognie advises; doctor commits</span></span><span class="ui-switch is-on"><i></i></span></li>
+                      <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Autonomous diagnosis</span><span class="ui-tg__sub">Blocked by clinical safety policy</span></span><span class="ui-switch"><i></i></span></li>
+                      <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Tenant &amp; RBAC isolation</span><span class="ui-tg__sub">Role-scoped event traceability</span></span><span class="ui-switch is-on"><i></i></span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- SLIDE 11: ROUTING RECOMMENDATION, TRADE-OFFS & 4-PHASE ROLLOUT PLAN -->
+<footer class="footer closing footer--dark ground-inverse" id="rollout" data-slide="11" style="--h:1;--hm:2" aria-labelledby="rollout-h">
+  <div class="wrap">
+    <div class="closing__cta" style="justify-content:space-between">
+      <div>
+        <span class="slide-kicker">Slide 11 · Starting Model Strategy, Trade-Offs &amp; Rollout</span>
+        <h2 id="rollout-h" style="margin-top:4px">Suggested model routing &amp; four-phase rollout in HealOpera</h2>
+      </div>
+
+      <div class="route-cards">
+        <div class="route-card">
+          <b>Route 01 · Labs &amp; Imaging</b>
+          <h3>MedGemma 1.5 4B (IT)</h3>
+          <p>First build test on de-identified lab reports with strict JSON schemas, unit guards &amp; CT/MRI/X-ray context (~2 GB raw 4-bit).</p>
+        </div>
+        <div class="route-card">
+          <b>Route 02 · Summaries &amp; Q&amp;A</b>
+          <h3>MedGemma 27B text (IT)</h3>
+          <p>First choice for guideline Q&amp;A, SBAR handovers &amp; discharge drafts (87.7% zero-shot MedQA); compare vs a smaller model on same passages.</p>
+        </div>
+        <div class="route-card">
+          <b>Route 03 · Comparator &amp; Trade-offs</b>
+          <h3>Med42-v2 vs Legacy Peers</h3>
+          <p>Benchmark MedGemma against Med42-v2; watch 4K limits in legacy MEDITRON/Med42 v1 &amp; two-shot scores on Reasoning-Medical-27B.</p>
+        </div>
+      </div>
+
+      <div class="grid" style="align-items:stretch">
+        <div class="span-7 deck-box">
+          <h3>Four-Phase Rollout &amp; Security Governance</h3>
+          <ul class="deck-list">
+            <li><b>P1</b><span><strong>Offline benchmark:</strong> Score fixed lab schemas &amp; held-out passage Q&amp;A at target quantization; measure latency &amp; peak GPU VRAM.</span></li>
+            <li><b>P2</b><span><strong>Shadow mode:</strong> Run Cognie Gateway passively alongside HL7/FHIR hospital traffic before exposing drafts to clinicians.</span></li>
+            <li><b>P3</b><span><strong>Assisted pilot:</strong> Surface cited Advice cards inside role workspaces requiring explicit clinician verification &amp; audit logging.</span></li>
+            <li><b>P4</b><span><strong>Controlled scale &amp; licensing:</strong> Check Gemma/Llama commercial license terms, complete clinical stakeholder sign-off &amp; expand per ward.</span></li>
+          </ul>
+        </div>
+        <div class="span-5" data-ui-still>
+          <div class="ui ui-panel ui-checks" data-ui="checklist" style="height:100%">
+            <div class="ui-checks__head">
+              <div class="ui-title">Implementation Checklist</div>
+              <span class="ui-spacer"></span>
+              <div class="ui-meta">HealOpera Ready</div>
+            </div>
+            <div class="ui-checks__bar"><i style="--k:0.5"></i></div>
+            <ul class="ui-checks__list">
+              <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">1. Fixed-schema offline benchmark (MedGemma + Med42-v2)</span></li>
+              <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">2. Measure peak GPU VRAM, unit accuracy &amp; omissions</span></li>
+              <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">3. Verify Gemma &amp; Llama commercial license compliance</span></li>
+              <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">4. Shadow mode &rarr; Assisted clinician sign-off pilot</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer__legal" style="margin-top:var(--s-3);padding-top:var(--s-3)">
+      <span><strong>HealOpera &amp; Cognie</strong> · Developed by <strong>CereBree AI Pvt. Ltd.</strong> · One hospital. One connected experience.</span>
+      <span class="muted">Published MedQA figures reflect exam recall across varying test protocols and serve strictly as research reference points.</span>
+    </div>
+  </div>
+</footer>
+
+<nav class="actionbar" aria-label="Slide navigation">
+  <button class="btn btn--secondary" type="button" id="mob-prev">Previous</button>
+  <button class="btn btn--primary" type="button" id="mob-next">Next slide</button>
+</nav>
+
+<script>
+(() => {
+  document.documentElement.classList.add('m-enter-done', 'mo-safe');
+
+  const slides = [...document.querySelectorAll('[data-slide]')];
+  const counter = document.getElementById('deck-counter');
+  const prevBtn = document.getElementById('deck-prev');
+  const nextBtn = document.getElementById('deck-next');
+  const mobPrev = document.getElementById('mob-prev');
+  const mobNext = document.getElementById('mob-next');
+
+  function activeSlideIndex() {
+    const mid = window.scrollY + window.innerHeight * 0.35;
+    let idx = 0;
+    for (let i = 0; i < slides.length; i++) {
+      if (slides[i].offsetTop <= mid) idx = i;
+    }
+    return idx;
+  }
+
+  function updatePager() {
+    const i = activeSlideIndex();
+    const num = String(i + 1).padStart(2, '0');
+    const tot = String(slides.length).padStart(2, '0');
+    if (counter) counter.textContent = num + ' / ' + tot;
+    if (prevBtn) prevBtn.disabled = i <= 0;
+    if (nextBtn) nextBtn.disabled = i >= slides.length - 1;
+    if (mobPrev) mobPrev.disabled = i <= 0;
+    if (mobNext) mobNext.disabled = i >= slides.length - 1;
+  }
+
+  function goToSlide(idx) {
+    const clamped = Math.max(0, Math.min(slides.length - 1, idx));
+    slides[clamped].scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  prevBtn?.addEventListener('click', () => goToSlide(activeSlideIndex() - 1));
+  nextBtn?.addEventListener('click', () => goToSlide(activeSlideIndex() + 1));
+  mobPrev?.addEventListener('click', () => goToSlide(activeSlideIndex() - 1));
+  mobNext?.addEventListener('click', () => goToSlide(activeSlideIndex() + 1));
+
+  document.addEventListener('keydown', e => {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/i.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goToSlide(activeSlideIndex() + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goToSlide(activeSlideIndex() - 1); }
+  });
+
+  window.addEventListener('scroll', updatePager, { passive: true });
+  updatePager();
+
+  const peerRows = [...document.querySelectorAll('#peer-table tbody tr[data-kind]')];
+  const filterBtns = [...document.querySelectorAll('[data-model-filter]')];
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.modelFilter;
+      filterBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      peerRows.forEach(row => {
+        row.classList.toggle('is-dimmed', f !== 'all' && row.dataset.kind !== f);
+      });
+    });
+  });
+
+  const VRAM_DATA = {
+    '4B': { fp16: '8 GB', b8: '4 GB', b4: '2 GB', note: 'Practical single-GPU footprint: MedGemma 1.5 4B (int4 = 2 GB raw) leaves room for 128K KV cache, JSON schemas, and medical image preprocessing.' },
+    '7B': { fp16: '14 GB', b8: '7 GB', b4: '3.5 GB', note: 'Covers BioMistral 7B or Lingshu 7B at ~3.5 GB raw int4 plus runtime cache; verify exact Lingshu runtime context limits.' },
+    '8B': { fp16: '16 GB', b8: '8 GB', b4: '4 GB', note: 'Covers Med42-v2 8B and OpenBioLLM 8B (8K Llama 3 base); fits compact GPUs at 4-bit (~4 GB raw) or 8-bit (~8 GB raw).' },
+    '27B': { fp16: '54 GB', b8: '27 GB', b4: '13.5 GB', note: 'Raw 4-bit weights (13.5 GB) exceed 16 GB GPU capacity in live production once long EHR KV cache, image encoders, quantization scales & ward traffic run.' },
+    '32B': { fp16: '64 GB', b8: '32 GB', b4: '16 GB', note: 'Applies to Lingshu 32B multimodal: raw 4-bit weights alone hit 16 GB; image encoders and KV cache require 24–48 GB+ GPUs in serving.' },
+    '70B': { fp16: '140 GB', b8: '70 GB', b4: '35 GB', note: 'Applies to Med42-v2 70B, OpenBioLLM 70B, and MEDITRON 70B: multi-GPU or high-VRAM server nodes required (~35 GB raw int4).' }
+  };
+  const vramTabs = [...document.querySelectorAll('.vram-tab[data-size]')];
+  const elFp16 = document.getElementById('vr-fp16');
+  const el8b = document.getElementById('vr-8b');
+  const el4b = document.getElementById('vr-4b');
+  const elNote = document.getElementById('vr-note');
+  vramTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const d = VRAM_DATA[tab.dataset.size];
+      if (!d) return;
+      vramTabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+      elFp16.textContent = d.fp16;
+      el8b.textContent = d.b8;
+      el4b.textContent = d.b4;
+      elNote.innerHTML = '<strong>Deployment check (' + tab.dataset.size + '):</strong> ' + d.note;
+    });
+  });
+
+  const nav = document.querySelector('header.nav');
+  const navToggle = document.querySelector('.nav__toggle');
+  const navLinks = document.querySelector('.nav__links');
+  if (nav && navToggle && navLinks) {
+    navToggle.addEventListener('click', () => {
+      const open = !nav.classList.contains('is-open');
+      nav.classList.toggle('is-open', open);
+      navToggle.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('nav-locked', open);
+    });
+    navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+      nav.classList.remove('is-open');
+      navToggle.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('nav-locked');
+    }));
+  }
+})();
+</script>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>
